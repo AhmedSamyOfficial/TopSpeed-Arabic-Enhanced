@@ -174,7 +174,6 @@ jobs:
           $headerText = $headers -join "`n"
           if ($headerText -notmatch 'machine \(x86\)') { throw "TopSpeed.exe is not a 32-bit build" }
           if ($headerText -notmatch 'subsystem \(Windows GUI\)') { throw "TopSpeed.exe is not a Windows GUI executable" }
-          if ($text -match 'd3d8\.dll') { Write-Host "Note: the executable imports d3d8.dll as well." }
           Write-Host "Import check passed: audio, input, timer and DirectPlay layers are linked in."
 
       - name: Package game files
