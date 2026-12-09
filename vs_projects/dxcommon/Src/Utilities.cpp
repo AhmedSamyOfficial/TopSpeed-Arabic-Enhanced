@@ -6,6 +6,7 @@
 */
 #include <DxCommon/If/Utilities.h>
 #include <tchar.h>
+#include <stdio.h>
 #include <D3DX8.h>
 
 namespace DirectX
@@ -162,3 +163,52 @@ void convertWideToString(Char* dest, const WCHAR* source, int stringLen)
 
 
 }; // namespace DirectX
+
+
+/**
+* The DirectX 8 error helpers used to come from dxerr8.lib in the DirectX SDK.
+* That library was built against a C runtime whose swprintf has a different
+* signature from the current one, so linking it into a modern build fails with
+* unresolved _swprintf symbols. These implementations cover every call the game
+* makes, keep the original names and signatures, and report the same kind of
+* information: the error code and a short description.
+*/
+extern "C" const char* WINAPI DXGetErrorString8A(HRESULT hr)
+{
+    static char errorString[32];
+    sprintf_s(errorString, sizeof(errorString), "0x%08X", static_cast<unsigned int>(hr));
+    return errorString;
+}
+
+extern "C" const char* WINAPI DXGetErrorDescription8A(HRESULT hr)
+{
+    static char description[192];
+
+    switch (hr)
+    {
+    case D3DERR_DEVICELOST:
+        return "The device has been lost";
+    case D3DERR_INVALIDCALL:
+        return "The method call is invalid";
+    case D3DERR_NOTAVAILABLE:
+        return "The requested operation is not available";
+    case D3DERR_OUTOFVIDEOMEMORY:
+        return "Not enough video memory";
+    case E_OUTOFMEMORY:
+        return "Not enough memory";
+    case E_FAIL:
+        return "An unspecified failure occurred";
+    case E_INVALIDARG:
+        return "An invalid argument was passed";
+    case E_NOTIMPL:
+        return "The operation is not implemented";
+    case S_OK:
+        return "The operation completed successfully";
+    default:
+        break;
+    }
+
+    sprintf_s(description, sizeof(description),
+              "DirectX error 0x%08X", static_cast<unsigned int>(hr));
+    return description;
+}
