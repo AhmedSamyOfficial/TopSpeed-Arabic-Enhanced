@@ -120,6 +120,10 @@ jobs:
         shell: pwsh
         run: |
           $env:CL = '/DDIRECT3D_VERSION=0x0800'
+          # A legacy object file asks the linker for libci.lib, the compiler
+          # instrumentation library from Visual Studio 6 that no longer ships.
+          # Nothing in this project hooks function entry, so drop the request.
+          $env:LINK = '/NODEFAULTLIB:libci.lib'
           msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
           exit $LASTEXITCODE
 
