@@ -124,7 +124,9 @@ jobs:
           # instrumentation library from Visual Studio 6 that no longer ships.
           # Nothing in this project hooks function entry, so drop the request.
           $env:LINK = '/NODEFAULTLIB:libci.lib'
-          msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+          # The 2001 d3dx8.lib and dinput8.lib objects predate the SAFESEH table,
+          # so the linker cannot produce a safe-exception-handler image from them.
+          msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:ImageHasSafeExceptionHandlers=false
           exit $LASTEXITCODE
 
       - name: Package game files
