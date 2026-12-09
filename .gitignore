@@ -1,0 +1,20 @@
+# Build outputs and locally staged dependencies (never committed)
+vs_projects/dxsdk/
+vs_projects/ogg/
+vs_projects/vorbis/
+vs_projects/Output/
+vs_projects/**/Release/
+vs_projects/**/Debug/
+vs_projects/**/*.user
+vs_projects/**/*.suo
+vs_projects/**/*.ncb
+.vs/
+dist/
+*.zip
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.lib
+*.exp

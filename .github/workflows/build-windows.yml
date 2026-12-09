@@ -10,10 +10,44 @@ on:
 jobs:
   build-windows:
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      # DirectX 8.1 SDK installer used only inside this job's temporary directory.
+      # Nothing from it is committed to the repository.
+      DX81_URL: https://archive.org/download/dx81sdk_full/dx81sdk_full.exe
+      DX81_SHA256: 73f6791e0ae7f8a1d74f71d8ebe517a79c0cbf03fd344424696fd7a3816d2d02
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Fetch legacy DirectX 8.1 SDK (build-time only)
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'dx81sdk_full.exe'
+          Invoke-WebRequest -Uri $env:DX81_URL -OutFile $exe
+          $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "DirectX 8.1 SDK SHA-256: $hash"
+          if ($hash -ne $env:DX81_SHA256) {
+            throw "DirectX 8.1 SDK hash mismatch: expected $env:DX81_SHA256, got $hash"
+          }
+
+          $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip) { $sevenZip = "$env:ProgramFiles\7-Zip\7z.exe" }
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip was not found on the runner" }
+
+          $out = Join-Path $env:RUNNER_TEMP 'dx81'
+          & $sevenZip x $exe "-o$out" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip failed to unpack the DirectX 8.1 SDK" }
+
+          $sdk = Join-Path $out 'DXF\DXSDK'
+          if (-not (Test-Path (Join-Path $sdk 'include\d3d8types.h'))) { throw "d3d8types.h was not found in the SDK payload" }
+          if (-not (Test-Path (Join-Path $sdk 'lib\d3d8.lib'))) { throw "d3d8.lib was not found in the SDK payload" }
+
+          New-Item -ItemType Directory -Force -Path vs_projects/dxsdk/Include, vs_projects/dxsdk/Lib | Out-Null
+          Copy-Item (Join-Path $sdk 'include\*') vs_projects/dxsdk/Include -Recurse -Force
+          Copy-Item (Join-Path $sdk 'lib\*') vs_projects/dxsdk/Lib -Recurse -Force
+          Write-Host "Staged DirectX headers and libraries for the build only."
+          Get-ChildItem vs_projects/dxsdk/Lib -Filter 'd3d8.lib' | Select-Object -ExpandProperty Name
 
       - name: Install MSBuild
         uses: microsoft/setup-msbuild@v2
@@ -35,27 +69,6 @@ jobs:
             & $devenv $solution /Upgrade
             if ($LASTEXITCODE -ne 0) { throw "Visual Studio upgrade failed for $solution" }
           }
-
-      - name: Install legacy DirectX SDK
-        shell: pwsh
-        run: |
-          $exe = "$env:TEMP\DXSDK_Jun10.exe"
-          Invoke-WebRequest -Uri "https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe" -OutFile $exe
-          $install = "C:\Program Files (x86)\Microsoft DirectX SDK"
-          Start-Process -FilePath $exe -ArgumentList "/P `"$install`" /U" -Wait -NoNewWindow
-          $header = Get-ChildItem -Path $install -Filter d3d8types.h -Recurse -File | Select-Object -First 1
-          $library = Get-ChildItem -Path $install -Filter d3d8.lib -Recurse -File | Select-Object -First 1
-          if (-not $header) { throw "DirectX SDK header d3d8types.h was not found below $install" }
-          if (-not $library) { throw "DirectX SDK library d3d8.lib was not found below $install" }
-          $sdkInclude = $header.Directory.FullName
-          $sdkLib = $library.Directory.FullName
-          New-Item -ItemType Directory -Force -Path vs_projects/dxsdk/Include,vs_projects/dxsdk/Lib | Out-Null
-          Copy-Item "$sdkInclude\*" vs_projects/dxsdk/Include -Recurse -Force
-          Copy-Item "$sdkLib\*" vs_projects/dxsdk/Lib -Recurse -Force
-          "INCLUDE=$((Resolve-Path 'vs_projects/dxsdk/Include').Path);$env:INCLUDE" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "LIB=$((Resolve-Path 'vs_projects/dxsdk/Lib').Path);$env:LIB" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "DirectX headers copied from $sdkInclude"
-          Write-Host "DirectX libraries copied from $sdkLib"
 
       - name: Install OGG and Vorbis with vcpkg
         shell: pwsh
@@ -97,10 +110,16 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item installer/tspeed/* dist -Recurse -Force
           Get-ChildItem -Path vs_projects -Recurse -Filter *.exe | Copy-Item -Destination dist -Force
+          $game = Get-ChildItem -Path dist -Filter *.exe | Select-Object -First 1
+          if (-not $game) { throw "No executable was produced; the build did not deliver a runnable game" }
+          Write-Host "Packaged executable: $($game.Name)"
+          Compress-Archive -Path dist/* -DestinationPath TopSpeed-Arabic-Enhanced-Windows.zip -Force
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: TopSpeed-Arabic-Enhanced-Windows
-          path: dist
+          path: |
+            dist
+            TopSpeed-Arabic-Enhanced-Windows.zip
           if-no-files-found: error
