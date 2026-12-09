@@ -79,7 +79,7 @@
 			/>
 			<Tool
 				Name="VCLinkerTool"
-				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8dt.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcwd.lib libcmtd.lib Ws2_32.lib CommonStatic_debug.lib DxCommonStatic_debug.lib"
+				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8d.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcwd.lib libcmtd.lib Ws2_32.lib CommonStatic_debug.lib DxCommonStatic_debug.lib"
 				OutputFile="..\Output/TopSpeed.exe"
 				LinkIncremental="2"
 				SuppressStartupBanner="true"
@@ -180,7 +180,7 @@
 			<Tool
 				Name="VCLinkerTool"
 				LinkLibraryDependencies="true"
-				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8dt.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcw.lib libcmt.lib Ws2_32.lib CommonStatic.lib DxCommonStatic.lib"
+				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcw.lib libcmt.lib Ws2_32.lib CommonStatic.lib DxCommonStatic.lib"
 				ShowProgress="0"
 				OutputFile="..\Output/TopSpeed.exe"
 				LinkIncremental="1"
@@ -285,7 +285,7 @@
 			/>
 			<Tool
 				Name="VCLinkerTool"
-				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8dt.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcw.lib libcmt.lib Ws2_32.lib CommonStatic.lib DxCommonStatic.lib"
+				AdditionalDependencies="dsound.lib dxguid.lib dxerr8.lib winmm.lib dinput8.lib d3dx8.lib d3d8.lib d3dxof.lib vorbis_static.lib ogg_static.lib vorbisfile_static.lib nafxcw.lib libcmt.lib Ws2_32.lib CommonStatic.lib DxCommonStatic.lib"
 				ShowProgress="1"
 				OutputFile="..\Output/TopSpeed___Win32_Release/TopSpeed.exe"
 				LinkIncremental="1"

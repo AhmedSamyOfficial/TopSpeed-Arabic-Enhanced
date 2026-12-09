@@ -101,7 +101,14 @@ jobs:
           Copy-Item vs_projects/Output/CommonStatic.lib vs_projects/dxcommon/CommonStatic.lib -Force
 
       - name: Build DxCommonStatic
-        run: msbuild vs_projects/dxcommon/DxCommonStatic.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+        shell: pwsh
+        run: |
+          # The 2001 DirectX headers and the current Windows SDK both declare the
+          # shared Direct3D enums. Pinning the interface version keeps the SDK's
+          # d3d9types.h empty and the DirectX 8 types authoritative.
+          $env:CL = '/DDIRECT3D_VERSION=0x0800'
+          msbuild vs_projects/dxcommon/DxCommonStatic.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+          exit $LASTEXITCODE
 
       - name: Stage static libraries
         shell: pwsh
@@ -110,7 +117,11 @@ jobs:
           Copy-Item vs_projects/Output/DxCommonStatic.lib vs_projects/topspeed/DxCommonStatic.lib -Force
 
       - name: Build Release Win32
-        run: msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+        shell: pwsh
+        run: |
+          $env:CL = '/DDIRECT3D_VERSION=0x0800'
+          msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+          exit $LASTEXITCODE
 
       - name: Package game files
         shell: pwsh
