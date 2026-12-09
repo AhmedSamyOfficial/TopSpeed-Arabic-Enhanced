@@ -150,6 +150,33 @@ jobs:
           msbuild vs_projects/topspeed/TopSpeed.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:ImageHasSafeExceptionHandlers=false
           exit $LASTEXITCODE
 
+      - name: Check the executable's imports
+        shell: pwsh
+        run: |
+          # Top Speed 3 draws nothing: the game loop in topspeed/Game.cpp is input,
+          # audio and network only, and the manual asks for a soundcard rather than
+          # a graphics card. The link has to carry the audio, input, timer and
+          # DirectPlay layers, so check that the executable really imports them
+          # instead of trusting that a link without errors produced a game.
+          $exe = 'vs_projects/Output/TopSpeed.exe'
+          if (-not (Test-Path $exe)) { throw "TopSpeed.exe was not produced" }
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
+          $dependents = cmd /c "`"$vcvars`" x86 >nul && dumpbin /nologo /dependents `"$exe`""
+          $headers = cmd /c "`"$vcvars`" x86 >nul && dumpbin /nologo /headers `"$exe`""
+          $dependents | Write-Host
+          $text = $dependents -join "`n"
+          foreach ($dll in @('DSOUND.dll', 'DINPUT8.dll', 'WINMM.dll', 'ole32.dll')) {
+            if ($text -notmatch [regex]::Escape($dll)) {
+              throw "TopSpeed.exe does not import $dll, so one of the game's layers is missing from the link"
+            }
+          }
+          $headerText = $headers -join "`n"
+          if ($headerText -notmatch 'machine \(x86\)') { throw "TopSpeed.exe is not a 32-bit build" }
+          if ($headerText -notmatch 'subsystem \(Windows GUI\)') { throw "TopSpeed.exe is not a Windows GUI executable" }
+          if ($text -match 'd3d8\.dll') { Write-Host "Note: the executable imports d3d8.dll as well." }
+          Write-Host "Import check passed: audio, input, timer and DirectPlay layers are linked in."
+
       - name: Package game files
         shell: pwsh
         run: |
