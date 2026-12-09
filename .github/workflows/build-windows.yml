@@ -46,6 +46,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path vs_projects/dxsdk/Include, vs_projects/dxsdk/Lib | Out-Null
           Copy-Item (Join-Path $sdk 'include\*') vs_projects/dxsdk/Include -Recurse -Force
           Copy-Item (Join-Path $sdk 'lib\*') vs_projects/dxsdk/Lib -Recurse -Force
+
+          # The 2001 SDK ships its own basetsd.h. Staged ahead of the Windows SDK
+          # it hides the current basetsd.h, and the modern winnt.h then fails on
+          # PVOID64. The DirectX build does not need that header, so drop it.
+          $legacyBasetsd = 'vs_projects/dxsdk/Include/basetsd.h'
+          if (Test-Path $legacyBasetsd) { Remove-Item $legacyBasetsd -Force }
           Write-Host "Staged DirectX headers and libraries for the build only."
           Get-ChildItem vs_projects/dxsdk/Lib -Filter 'd3d8.lib' | Select-Object -ExpandProperty Name
 
@@ -78,8 +84,10 @@ jobs:
           & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install libogg:x86-windows-static libvorbis:x86-windows-static --clean-after-build
           $root = "$env:RUNNER_TEMP\vcpkg\installed\x86-windows-static"
           New-Item -ItemType Directory -Force -Path vs_projects/ogg,vs_projects/vorbis | Out-Null
-          Copy-Item "$root\include\ogg" vs_projects/ogg -Recurse -Force
-          Copy-Item "$root\include\vorbis" vs_projects/vorbis -Recurse -Force
+          Copy-Item "$root\include\ogg\*" vs_projects/ogg -Recurse -Force
+          Copy-Item "$root\include\vorbis\*" vs_projects/vorbis -Recurse -Force
+          if (-not (Test-Path 'vs_projects/vorbis/codec.h')) { throw "vorbis headers were staged at the wrong depth" }
+          if (-not (Test-Path 'vs_projects/ogg/ogg.h')) { throw "ogg headers were staged at the wrong depth" }
           Copy-Item "$root\lib\ogg.lib" vs_projects/topspeed/ogg_static.lib -Force
           Copy-Item "$root\lib\vorbis.lib" vs_projects/topspeed/vorbis_static.lib -Force
           Copy-Item "$root\lib\vorbisfile.lib" vs_projects/topspeed/vorbisfile_static.lib -Force
