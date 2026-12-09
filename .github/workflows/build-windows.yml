@@ -76,6 +76,27 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Visual Studio upgrade failed for $solution" }
           }
 
+      - name: Disable SAFESEH in the upgraded projects
+        shell: pwsh
+        run: |
+          # d3dx8.lib and dinput8.lib ship 2001 objects that have no safe exception
+          # handler table, so the linker cannot build one for TopSpeed.exe. The
+          # Visual Studio upgrade writes the linker option back on, and a project
+          # level setting beats /p:, so switch it off in the generated projects.
+          $patched = 0
+          Get-ChildItem vs_projects -Recurse -Filter *.vcxproj | ForEach-Object {
+            $text = Get-Content $_.FullName -Raw
+            if ($text -match '<ImageHasSafeExceptionHandlers>') {
+              $text = $text -replace '<ImageHasSafeExceptionHandlers>true</ImageHasSafeExceptionHandlers>', '<ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>'
+            } else {
+              $text = $text -replace '(?s)(<Link>\s*)', '$1<ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>'
+            }
+            Set-Content -Path $_.FullName -Value $text -NoNewline
+            $patched++
+          }
+          if ($patched -eq 0) { throw "No upgraded project files were found to patch" }
+          Write-Host "Disabled SAFESEH in $patched project files"
+
       - name: Install OGG and Vorbis with vcpkg
         shell: pwsh
         run: |
